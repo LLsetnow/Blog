@@ -24,7 +24,7 @@ const copied = ref(false)
 const { show } = useToast()
 
 async function copy() {
-  const text = '70004500@qq.com'
+  const text = 'akai23318@gmail.com'
   try {
     await navigator.clipboard.writeText(text)
     copied.value = true
