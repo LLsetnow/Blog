@@ -58,6 +58,8 @@ GITHUB_TOKEN=your_token node tools/fetch-projects.mjs
 
 会自动抓取 GitHub 仓库名称、描述、README 及引用图片，保存到 `public/projects-data/`。
 
+项目目录包括 AI 语音与漫画翻译、摄影/设计创作工作流、英语学习、游戏资源工具及独立 Web 应用。项目卡片使用 GitHub Topics；目录只选取公开仓库，维护的 fork 在介绍中注明。线上数据由 AstrBot 的 `blog-projects-update.service` 更新，详见 [运维说明](ops/astrbot/README.md)。
+
 ## 部署
 
 推送 `main` 分支后，GitHub Actions 自动执行构建并通过 rsync 部署到阿里云 ECS：

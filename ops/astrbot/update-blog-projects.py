@@ -20,7 +20,7 @@ SOURCE_DATA = REPOSITORY / "public/projects-data"
 LIVE_DATA = LIVE_ROOT / "projects-data"
 GENERATED_PATHS = ("public/projects-data", "public/bilibili-fav/favorites.json")
 COMMAND_TIMEOUT_SECONDS = 20 * 60
-TOPICS_PROJECT_IDS = frozenset(
+ESTABLISHED_PROJECT_IDS = frozenset(
     {
         "opc",
         "video-make",
@@ -31,6 +31,14 @@ TOPICS_PROJECT_IDS = frozenset(
         "personal-blog",
         "hdu-baidu",
         "todolist-web",
+    }
+)
+TOPICS_PROJECT_IDS = ESTABLISHED_PROJECT_IDS | frozenset(
+    {
+        "bd2-mod-manager", "bd2-mod-preview", "brown-dust-plugin",
+        "immersive-translate", "manga-translator-ui", "open-voice-chat",
+        "sentence-lens-ios", "keystage", "zzz-auction-advisor", "zzz-auction-sim",
+        "rh-workflow-desk", "rh-workflow-ps", "comfyui-ps-bridge",
     }
 )
 TOPICS_DIAGNOSTIC_PHASES = {"input", "repo-info", "output"}
@@ -163,7 +171,7 @@ def validate_topics_candidate(live_path: Path, candidate_path: Path) -> dict[str
     candidate = read_project_json(candidate_path, error_message)
     live_ids = [item["id"] for item in live]
     candidate_ids = [item["id"] for item in candidate]
-    if live_ids != candidate_ids or not TOPICS_PROJECT_IDS.issubset(set(live_ids)):
+    if live_ids != candidate_ids or not ESTABLISHED_PROJECT_IDS.issubset(set(live_ids)):
         raise RuntimeError(error_message)
 
     topics_by_id: dict[str, list[str]] = {}
@@ -189,7 +197,7 @@ def validate_topics_candidate(live_path: Path, candidate_path: Path) -> dict[str
             raise RuntimeError(error_message)
         topics_by_id[project_id] = new_tech.copy()
 
-    if set(topics_by_id) != TOPICS_PROJECT_IDS:
+    if set(topics_by_id) != TOPICS_PROJECT_IDS.intersection(live_ids):
         raise RuntimeError(error_message)
     return topics_by_id
 
@@ -276,7 +284,7 @@ def run_topics_sync(node_binary: str) -> dict[str, list[str]]:
 def merge_topics_snapshot(topics_by_id: dict[str, list[str]]) -> None:
     """Overlay the validated Topics snapshot onto a successful full refresh."""
 
-    if set(topics_by_id) != TOPICS_PROJECT_IDS:
+    if not ESTABLISHED_PROJECT_IDS.issubset(topics_by_id) or not set(topics_by_id).issubset(TOPICS_PROJECT_IDS):
         raise RuntimeError("validated Topics snapshot is incomplete")
     projects_path = SOURCE_DATA / "projects.json"
     projects = read_project_json(projects_path, "generated projects.json is missing or invalid")

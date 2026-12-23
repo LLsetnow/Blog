@@ -19,3 +19,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx vue-tsc
+      - run: node --test tools/tests/project-topics.test.mjs tools/tests/project-fetch.test.mjs
+      - run: python3 -m unittest discover -s ops/astrbot/tests
