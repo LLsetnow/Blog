@@ -101,7 +101,6 @@
           >
             <router-link :to="`/projects/${project.id}`" class="projects__card-title-link">
               <h2 class="projects__card-name">{{ project.name }}</h2>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
             </router-link>
             <p class="projects__card-description" :title="project.description || undefined">{{ project.description || '暂无简介，查看项目详情了解更多。' }}</p>
             <div v-if="project.tech?.length" class="projects__card-techs" aria-label="技术标签">
@@ -479,6 +478,8 @@ onMounted(loadProjects)
     @include glass-card($radius-lg);
     min-width: 0;
     position: relative;
+    isolation: isolate;
+    cursor: pointer;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -493,23 +494,28 @@ onMounted(loadProjects)
   }
 
   &__card-title-link {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: $spacing-sm;
     color: $text-primary;
     text-decoration: none;
 
-    > svg {
-      flex: 0 0 auto;
-      margin-top: 4px;
-      color: #47798d;
-      transition: transform $transition-fast;
+    // Stretch the native detail link over the card. Independent action links
+    // stack above this hit area, so they retain their own destinations and
+    // keyboard interaction without any nested or synthetic links.
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      border-radius: $radius-lg;
     }
 
-    &:hover, &:focus-visible {
-      color: #28647c;
-      > svg { transform: translateX(2px); }
+    &:hover, &:focus-visible { color: #28647c; }
+
+    &:focus-visible {
+      outline: none;
+      &::after {
+        outline: 2px solid #167d9c;
+        outline-offset: 3px;
+      }
     }
   }
 
@@ -554,6 +560,8 @@ onMounted(loadProjects)
   }
 
   &__card-link {
+    position: relative;
+    z-index: 2;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -610,7 +618,7 @@ onMounted(loadProjects)
   }
 
   @media (prefers-reduced-motion: reduce) {
-    &__card, &__tag, &__card-link, &__card-title-link > svg { transition: none; }
+    &__card, &__tag, &__card-link { transition: none; }
   }
 }
 </style>
