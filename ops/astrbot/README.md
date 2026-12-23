@@ -40,6 +40,8 @@ sudo systemctl enable --now blog-favorites-update.timer
 
 项目更新会先读取线上 `projects-data/projects.json`，逐个查询配置仓库的 GitHub Topics，并只更新对应项目的 `tech` 标签。候选 JSON 通过字段与项目 ID 校验后才会原子发布；GitHub 返回空 Topics 会清空该项目的标签。任一仓库请求超时、失败或返回格式异常时，整个 Topics 阶段失败，线上项目数据保持不变；日志只记录仓库、阶段和错误类别。
 
+项目目录新增公开仓库时，Topics 阶段先更新已上线的项目；新增 ID 由通过校验的全量刷新发布，下次执行即纳入 Topics 更新。既有 9 个 ID 必须保留，私有或不可用的仓库不得覆盖线上有效数据。GitHub 未设置 Topics 的项目保留空标签，不自动修改仓库 Topics。部分截图较多的项目使用简短的作品简介并链接完整 README；其他项目按 GitHub 默认分支读取相对图片，单个远端图片失败时回退公共原链接，避免全量目录刷新因此失败。
+
 Topics 发布成功后，服务再刷新 README 和图片。全量刷新成功时，会把刚验证的 Topics 合并进完整数据后发布；全量刷新失败时，服务会记录 README/图片警告，并保留已发布 Topics、原有 README 和图片。此时 service 以 Topics 同步成功结束，警告可通过 `journalctl -u blog-projects-update.service` 查看。
 
 所有 secrets 只放在服务器的 `/var/OPC/.env`，不要写入或提交仓库。收藏脚本优先读取其中的 `YT_DLP_COOKIES`，兼容 `BILIBILI_COOKIES`；变量值应是 Netscape cookie 文件的绝对路径，例如：

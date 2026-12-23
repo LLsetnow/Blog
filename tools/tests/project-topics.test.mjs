@@ -9,7 +9,7 @@ import test from 'node:test'
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const fetchScript = path.join(repoRoot, 'tools/fetch-projects.mjs')
 
-const configuredRepos = [
+const establishedRepos = [
   ['opc', 'OPC'],
   ['video-make', 'VideoMake'],
   ['examinai', 'examinai'],
@@ -19,6 +19,23 @@ const configuredRepos = [
   ['personal-blog', 'Blog'],
   ['hdu-baidu', 'HDU_19_Baidu'],
   ['todolist-web', 'TodoListWeb'],
+]
+
+const configuredRepos = [
+  ...establishedRepos,
+  ['bd2-mod-manager', 'BD2ModManager'],
+  ['bd2-mod-preview', 'BD2ModPreview'],
+  ['brown-dust-plugin', 'BrownDustPlugin'],
+  ['immersive-translate', 'immersivetranslate'],
+  ['manga-translator-ui', 'manga-translator-ui'],
+  ['open-voice-chat', 'OpenVoiceChat'],
+  ['sentence-lens-ios', 'SentenceLens-iOS'],
+  ['keystage', 'Keystage'],
+  ['zzz-auction-advisor', 'ZenlessZoneZero-Auction-Advisor'],
+  ['zzz-auction-sim', 'ZZZ-Auction-Sim'],
+  ['rh-workflow-desk', 'rh-workflow-desk'],
+  ['rh-workflow-ps', 'rh-workflow-ps'],
+  ['comfyui-ps-bridge', 'comfyui-ps-bridge'],
 ]
 
 const fetchPreload = `
@@ -47,8 +64,8 @@ globalThis.fetch = async (input) => {
 }
 `
 
-function projectInput() {
-  const managed = configuredRepos.map(([id, repo]) => ({
+function projectInput(repositories = configuredRepos) {
+  const managed = repositories.map(([id, repo]) => ({
     id,
     name: `Display ${id}`,
     description: `Existing description for ${id}`,
@@ -168,3 +185,31 @@ for (const [label, override] of [
     assert.doesNotMatch(result.stderr, /mock network failure|unavailable/)
   })
 }
+
+
+test('catalog expansion updates established live cards without inserting unvalidated new cards', (t) => {
+  const dir = makeTempDir(t)
+  const inputPath = path.join(dir, 'live-projects.json')
+  const outputPath = path.join(dir, 'candidate.json')
+  const input = projectInput(establishedRepos)
+  writeJson(inputPath, input)
+  const { result, requests } = runTopicsOnly({ dir, inputPath, outputPath })
+  assert.equal(result.status, 0, result.stderr || result.stdout)
+  assert.equal(requests.length, establishedRepos.length)
+  const output = JSON.parse(fs.readFileSync(outputPath, 'utf8'))
+  assert.deepEqual(output.map((item) => item.id), input.map((item) => item.id))
+  assert(!output.some((item) => item.id === 'keystage'))
+})
+
+test('topics-only rejects a privately switched repository before writing a candidate', (t) => {
+  const dir = makeTempDir(t)
+  const inputPath = path.join(dir, 'live-projects.json')
+  const outputPath = path.join(dir, 'candidate.json')
+  writeJson(inputPath, projectInput())
+  const { result } = runTopicsOnly({ dir, inputPath, outputPath, overrides: {
+    keystage: { kind: 'custom', body: { name: 'Keystage', private: true, topics: ['secret'] } },
+  } })
+  assert.notEqual(result.status, 0)
+  assert(!fs.existsSync(outputPath))
+  assert.match(result.stderr, /repo=keystage/)
+})

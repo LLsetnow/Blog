@@ -49,6 +49,34 @@ class ProjectUpdaterTopicsTests(unittest.TestCase):
             self.assertEqual(published["opc"]["tech"], ["New Topic"])
             self.assertEqual(published["video-make"]["tech"], [])
 
+    def test_catalog_expansion_preserves_established_topics_and_new_cards(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            root = Path(temporary_dir)
+            existing = [
+                {"id": project_id, "tech": ["Old"], "readme": "Existing"}
+                for project_id in sorted(UPDATER.ESTABLISHED_PROJECT_IDS)
+            ]
+            live = root / "live.json"
+            candidate = root / "candidate.json"
+            live.write_text(json.dumps(existing), encoding="utf-8")
+            candidate.write_text(json.dumps([{**item, "tech": ["Refreshed"]} for item in existing]), encoding="utf-8")
+            snapshot = UPDATER.validate_topics_candidate(live, candidate)
+            self.assertEqual(set(snapshot), UPDATER.ESTABLISHED_PROJECT_IDS)
+            source = root / "projects-data"
+            source.mkdir()
+            complete = [
+                {"id": project_id, "tech": [], "readme": "Full refresh"}
+                for project_id in sorted(UPDATER.TOPICS_PROJECT_IDS)
+            ]
+            path = source / "projects.json"
+            path.write_text(json.dumps(complete), encoding="utf-8")
+            with mock.patch.object(UPDATER, "SOURCE_DATA", source):
+                UPDATER.merge_topics_snapshot(snapshot)
+            result = {item["id"]: item for item in json.loads(path.read_text())}
+            self.assertEqual(set(result), UPDATER.TOPICS_PROJECT_IDS)
+            self.assertEqual(result["opc"]["tech"], ["Refreshed"])
+            self.assertEqual(result["keystage"]["tech"], [])
+
     def test_publish_directory_preserves_public_directory_and_file_modes(self) -> None:
         with tempfile.TemporaryDirectory(prefix="blog-project-directory-mode-test-") as temporary_dir:
             root = Path(temporary_dir)
