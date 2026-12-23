@@ -24,19 +24,6 @@
         </span>
       </router-link>
 
-      <router-link to="/blog" class="route-chrome__task-card" aria-label="博客">
-        <span class="route-chrome__task-content">
-          <svg class="route-chrome__task-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <polyline points="14 2 14 8 20 8" />
-            <line x1="16" y1="13" x2="8" y2="13" />
-            <line x1="16" y1="17" x2="8" y2="17" />
-            <polyline points="10 9 9 9 8 9" />
-          </svg>
-          <span class="route-chrome__task-label">博客</span>
-        </span>
-      </router-link>
-
       <router-link to="/projects" class="route-chrome__task-card" aria-label="项目">
         <span class="route-chrome__task-content">
           <svg class="route-chrome__task-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -206,12 +193,6 @@ withDefaults(defineProps<Props>(), {
       --task-offset: 1px;
     }
 
-    &:nth-child(6) {
-      --task-rotate: 0.9deg;
-      --task-skew: -1.2deg;
-      --task-offset: -4px;
-    }
-
     &:hover {
       width: 116px;
       box-shadow:
@@ -294,7 +275,7 @@ withDefaults(defineProps<Props>(), {
       bottom: 8px;
       left: 8px;
       display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 4px;
       width: auto;
       padding: 5px;

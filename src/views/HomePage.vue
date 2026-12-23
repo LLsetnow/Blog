@@ -731,25 +731,6 @@ function dragHandleStyle(w: WidgetLayout): Record<string, string> {
     &__nav-cell {
       min-height: 84px;
     }
-
-    &__nav-cell :deep(.nav-menu) {
-      flex-direction: row;
-      padding: 6px;
-      gap: 4px;
-    }
-
-    &__nav-cell :deep(.nav-menu__item) {
-      flex: 1;
-      padding: 12px 4px;
-      border-radius: 14px;
-      justify-content: center;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    &__nav-cell :deep(.nav-menu__label) {
-      font-size: 13px;
-    }
   }
 }
 </style>

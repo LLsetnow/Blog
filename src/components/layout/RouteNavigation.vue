@@ -37,7 +37,8 @@ interface NavigationTarget {
 
 const MOBILE_BREAKPOINT = 768
 const PAGE_RAIL_WIDTH = 154
-const PAGE_RAIL_HEIGHT = 472
+// Five 60px task cards, four 8px gaps, and 12px for the active card.
+const PAGE_RAIL_HEIGHT = 344
 const MOBILE_RAIL_HEIGHT = 64
 const HOME_SYNC_FALLBACK_MS = 500
 

@@ -28,11 +28,6 @@ const router = useRouter()
 
 const menuItems: MenuItem[] = [
   {
-    path: '/blog',
-    label: '博客',
-    icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>`,
-  },
-  {
     path: '/projects',
     label: '项目',
     icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>`,
@@ -107,4 +102,28 @@ function onNavClick(path: string): void {
   }
 }
 
+// The home menu renders in RouteNavigation, outside HomePage's nav anchor.
+// Keep its mobile layout here so four entries fit the reserved 84px slot.
+@media (max-width: 767px) {
+  .nav-menu {
+    flex-direction: row;
+    padding: 6px;
+    gap: 4px;
+
+    &__item {
+      min-width: 0;
+      padding: 12px 4px;
+      border-radius: 14px;
+      justify-content: center;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    &__label {
+      flex: 0 0 auto;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+  }
+}
 </style>

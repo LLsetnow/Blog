@@ -129,6 +129,95 @@ test('Expanded project list remains usable across viewports', async t => {
     } finally { await page.close() }
   })
 
+  await t.test('card whitespace opens details and external link actions stay independent', async () => {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+    // The fixture URLs are not real destinations. Intercept every outbound
+    // popup in the isolated context; assert the navigation without networking.
+    await context.route(/^https:\/\/(github\.com\/example\/|example\.com\/)/, route => route.fulfill({ body: 'test destination' }))
+    const page = await context.newPage()
+    try {
+      await mockProjects(page)
+      await page.goto(`${url}/#/projects`)
+      await expectCount(page, 22)
+      const alpha = page.locator('.projects__card').filter({ has: page.getByRole('heading', { name: 'Alpha Project' }) })
+      const title = alpha.getByRole('link', { name: 'Alpha Project' })
+      assert.equal(await title.locator('svg').count(), 0, 'no arrow on the title link')
+      assert.equal(await alpha.locator('a a').count(), 0, 'no nested link elements')
+      for (const [name, expectedUrl] of [
+        ['GitHub', projects[0].url], ['演示', projects[0].website], ['视频案例', projects[0].videoUrl],
+      ]) {
+        const [popup] = await Promise.all([
+          page.waitForEvent('popup'), alpha.getByRole('link', { name }).click(),
+        ])
+        await popup.waitForURL(expectedUrl)
+        assert.equal(page.url(), `${url}/#/projects`)
+        await popup.close()
+      }
+      const box = await alpha.boundingBox()
+      assert.ok(box)
+      // Blank top padding is outside the visible title and action buttons.
+      await page.mouse.click(box.x + box.width / 2, box.y + 7)
+      await page.waitForURL('**/#/projects/alpha-voice')
+      assert.match(await page.locator('.project-post__title').innerText(), /Alpha Project/)
+
+      await page.goto(`${url}/#/projects`)
+      await expectCount(page, 22)
+      await title.focus()
+      assert.equal(await title.evaluate(el => document.activeElement === el), true)
+      await title.press('Enter')
+      await page.waitForURL('**/#/projects/alpha-voice')
+      assert.match(await page.locator('.project-post__title').innerText(), /Alpha Project/)
+    } finally { await context.close() }
+  })
+
+  await t.test('article navigation is hidden on home and route rails, while direct article routes survive', async () => {
+    const context = await browser.newContext({ reducedMotion: 'reduce' })
+    // Home widgets perform public health probes, which this UI test does not
+    // need. Keep the fixture offline and preserve the live site untouched.
+    await context.route(/^https?:\/\/(?!127\.0\.0\.1:)/, route => route.abort())
+    const page = await context.newPage()
+    const post = { id: 'fixture-post', title: 'Fixture Post', date: '2026-12-24', excerpt: 'Test article', tags: [], content: '# Preserved article content' }
+    try {
+      await mockProjects(page)
+      await page.route('**/api/blog/posts', route => route.fulfill({ json: [post] }))
+      for (const width of [1440, 375]) {
+        await page.setViewportSize({ width, height: 900 })
+        await page.goto(`${url}/#/`)
+        const homeNav = page.locator('.route-navigation .nav-menu')
+        await homeNav.waitFor({ state: 'visible' })
+        assert.equal(await homeNav.getByRole('link').count(), 4)
+        assert.equal(await homeNav.locator('a[href="#/blog"]').count(), 0)
+        const homeLinks = await homeNav.getByRole('link').allTextContents()
+        assert.deepEqual(homeLinks.map(label => label.trim()), ['项目', '新闻', '关于', '收藏'])
+        if (width < 768) {
+          assert.equal(await homeNav.evaluate(el => getComputedStyle(el).flexDirection), 'row')
+          const topPositions = await homeNav.getByRole('link').evaluateAll(links => new Set(links.map(el => Math.round(el.getBoundingClientRect().top))).size)
+          assert.equal(topPositions, 1, 'mobile home menu must fit the single navigation row')
+        }
+        await page.goto(`${url}/#/projects`)
+        await expectCount(page, 22)
+        const rail = page.getByRole('navigation', { name: '主要导航' })
+        await rail.waitFor({ state: 'visible' })
+        assert.equal(await rail.getByRole('link').count(), 5)
+        assert.equal(await rail.locator('a[href="#/blog"]').count(), 0)
+        for (const name of ['首页', '项目', '新闻', '关于', '收藏']) {
+          assert.equal(await rail.getByRole('link', { name, exact: true }).count(), 1)
+        }
+        if (width < 768) {
+          const columns = await rail.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length)
+          assert.equal(columns, 5, 'no empty mobile navigation slot')
+        }
+      }
+      await page.goto(`${url}/#/blog`)
+      await page.getByRole('heading', { name: '博客文章' }).waitFor()
+      await page.getByRole('heading', { name: post.title }).waitFor()
+      await page.getByRole('link', { name: post.title, exact: true }).click()
+      await page.waitForURL(`**/#/blog/${post.id}`)
+      await page.getByRole('heading', { name: post.title }).waitFor()
+      assert.match(await page.locator('.blog-post__body').innerText(), /Preserved article content/)
+    } finally { await context.close() }
+  })
+
   await t.test('responsive directory has no horizontally clipped cards', async () => {
     const page = await browser.newPage({ reducedMotion: 'reduce' })
     try {
